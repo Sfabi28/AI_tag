@@ -103,16 +103,16 @@ class TagGame:
             reward = 0
             done = False
             if self._check_collision(seeker):
-                reward = -10
+                reward = -100
                 done = True
                 reason = 'collision_wall'
             else:
                 dist, _ = self._get_closest_target(seeker, self.hiders)
                 if dist < 200:
-                    reward = 0.1
+                    reward = 0.1 + (50.0 / (dist + 5))
                     reason = 'near_hider'
                 else:
-                    reward = 0
+                    reward = -0.1
                     reason = 'far'
                 if dist < 30:
                     reward = 100
@@ -130,20 +130,20 @@ class TagGame:
             reward = 0
             done = False
             if self._check_collision(hider):
-                reward = -10
+                reward = -150
                 done = True
                 reason = 'collision_wall'
             else:
                 dist, _ = self._get_closest_target(hider, self.seekers)
                 if dist < 30:
-                    reward = -10
+                    reward = -100
                     done = True
                     reason = 'caught_by_seeker'
                 elif dist < 200:
-                    reward = 1
+                    reward = -0.5 - (10.0 / (dist + 1))
                     reason = 'near_seeker'
                 else:
-                    reward = 0.1
+                    reward = 0.2
                     reason = 'far'
 
             hider.cast_rays(self.wall_mask)
@@ -159,8 +159,27 @@ class TagGame:
 
         
         self.display.blit(self.map_img, (0, 0))
+
+        for s in self.seekers:
+            dist, target = self._get_closest_target(s, self.hiders)
+            if target:
+                center_x = s.x + 15
+                center_y = s.y + 15
+                
+                dx = (target.x + 15) - center_x
+                dy = (target.y + 15) - center_y
+                angle_rad = math.atan2(dy, dx)
+                
+                arrow_len = 50
+                end_x = center_x + math.cos(angle_rad) * arrow_len
+                end_y = center_y + math.sin(angle_rad) * arrow_len
+                
+                pygame.draw.line(self.display, (0, 200, 0), (center_x, center_y), (end_x, end_y), 3)
+                pygame.draw.circle(self.display, (0, 200, 0), (int(end_x), int(end_y)), 3)
+
         for h in self.hiders: h.draw(self.display)
         for s in self.seekers: s.draw(self.display)
+
         pygame.display.flip()
         
         
@@ -230,11 +249,21 @@ class TagGame:
         for r in me.radars:
             state.append(r[1] / 300.0) 
         
-        
         dist, target = self._get_closest_target(me, targets)
         if target:
-            state.append((target.x - me.x) / self.w) 
-            state.append((target.y - me.y) / self.h) 
+            dx = target.x - me.x
+            dy = target.y - me.y
+            
+            rad_to_target = math.atan2(-dy, dx)
+            deg_to_target = math.degrees(rad_to_target)
+        
+            delta_angle = deg_to_target - me.angle
+            
+            delta_angle = (delta_angle + 180) % 360 - 180
+            
+            state.append(delta_angle / 180.0)
+            
+            state.append(min(dist / 800.0, 1.0)) 
         else:
             state.append(0)
             state.append(0)

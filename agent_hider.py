@@ -6,7 +6,7 @@ from model_hider import Linear_QNet, QTrainer
 from settings import *
 
 MAX_MEMORY = 100_000
-BATCH_SIZE = 1000
+BATCH_SIZE = 256
 LR = 0.001
 
 class HiderTrainer:
