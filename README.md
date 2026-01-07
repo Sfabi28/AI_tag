@@ -125,10 +125,10 @@ Graphical (GUI):
 python3 ./play.py
 ```
 
-Headless (no display) and log output to file:
+Headless (no display):
 
 ```bash
-SDL_VIDEODRIVER=dummy MAX_EPISODES=2000 python3 ./play.py | tee train_2000.log
+SDL_VIDEODRIVER=dummy MAX_EPISODES=2000 python3 ./play.py
 ```
 
 Explanation:
